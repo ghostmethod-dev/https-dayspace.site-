@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">APK Virtual Container</string>
+    <color name="ic_bg">#FF10141B</color>
+    <style name="Theme.ApkContainer" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0D1015</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>
