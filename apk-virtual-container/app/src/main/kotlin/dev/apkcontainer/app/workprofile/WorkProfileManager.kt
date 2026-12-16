@@ -29,6 +29,27 @@ class WorkProfileManager(private val context: Context) {
         return um.userProfiles.any { it != android.os.Process.myUserHandle() && um.isQuietModeEnabled(it) }
     }
 
+    /** Facts that explain why Android may refuse to create a work profile. */
+    fun diagnostics(): List<String> {
+        val um = context.getSystemService(UserManager::class.java)
+        val me = android.os.Process.myUserHandle()
+        val others = um.userProfiles.filter { it != me }
+        val provisioningUi = provisioningIntent().resolveActivity(context.packageManager)
+        return buildList {
+            add("Device: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            add("Managed-users feature: " + if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_MANAGED_USERS)) "present" else "missing")
+            add("Android says provisioning is allowed: ${dpm.isProvisioningAllowed(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE)}")
+            add("Other profiles linked to this user: ${others.size}" + if (others.isNotEmpty()) " (${others.joinToString { it.toString() }})" else "")
+            add("System setup screen available: " + (provisioningUi?.packageName ?: "no"))
+            add("This user is a managed profile: ${Build.VERSION.SDK_INT >= 30 && um.isManagedProfile}")
+        }
+    }
+
+    fun otherProfileCount(): Int {
+        val um = context.getSystemService(UserManager::class.java)
+        return um.userProfiles.count { it != android.os.Process.myUserHandle() }
+    }
+
     fun provisioningIntent(): Intent = Intent(DevicePolicyManager.ACTION_PROVISION_MANAGED_PROFILE)
         .putExtra(DevicePolicyManager.EXTRA_PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME, WorkProfileAdminReceiver.component(context))
         .apply { if (Build.VERSION.SDK_INT < 33) @Suppress("DEPRECATION") putExtra(DevicePolicyManager.EXTRA_PROVISIONING_SKIP_ENCRYPTION, true) }

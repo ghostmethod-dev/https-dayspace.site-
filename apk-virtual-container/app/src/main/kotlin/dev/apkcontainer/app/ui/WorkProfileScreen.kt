@@ -103,7 +103,8 @@ class WorkProfileViewModel(private val graph: AppGraph, private val manager: Wor
 
     fun onProvisioningResult(r: ActivityResult) {
         if (r.resultCode == Activity.RESULT_OK) graph.log.ok("work-profile", "Work profile created")
-        else graph.log.warn("work-profile", "Work profile setup was cancelled or failed")
+        else graph.log.warn("work-profile", "Work profile setup was cancelled or refused by the system (result ${r.resultCode})")
+        manager.diagnostics().forEach { graph.log.info("work-profile", it) }
         refreshState()
     }
 }
@@ -155,11 +156,27 @@ fun WorkProfileScreen(vm: WorkProfileViewModel, manager: WorkProfileManager, con
                     State.NOT_SET_UP -> Button({ provision.launch(manager.provisioningIntent()) }, Modifier.fillMaxWidth().height(50.dp), shape = RoundedCornerShape(16.dp)) {
                         Text("Set up work profile")
                     }
-                    State.NOT_ALLOWED -> Text("Android does not allow creating another work profile here (one may already exist from another app, or the device is managed).",
-                        style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                    State.NOT_ALLOWED -> {
+                        Text(
+                            if (manager.otherProfileCount() > 0)
+                                "Android reports ${manager.otherProfileCount()} other profile(s) on this phone. Android allows only one work profile. " +
+                                    "Check Settings → Accounts and backup / Security for an existing Work profile (company app, Microsoft Intune, Shelter, Island) and remove it if you don't need it. " +
+                                    "On Samsung, Secure Folder and Dual Messenger can also count as profiles."
+                            else "Android's pre-check refused, but on some phones the system setup still works or explains the real reason.",
+                            style = MaterialTheme.typography.bodySmall, color = Palette.Muted,
+                        )
+                        OutlinedButton({
+                            runCatching { provision.launch(manager.provisioningIntent()) }
+                                .onFailure { vm.message.value = false to "System setup could not start: ${it.message}" }
+                        }, Modifier.fillMaxWidth()) { Text("Try setup anyway") }
+                    }
                     State.PAUSED -> Text("Turn on work apps in the quick settings or launcher, then come back.", style = MaterialTheme.typography.bodySmall)
                     State.INSIDE_PROFILE -> Text("Manage copies from the personal-profile version of this app.", style = MaterialTheme.typography.bodySmall)
                     else -> {}
+                }
+                if (state != State.READY) {
+                    Text("DIAGNOSTICS", style = MaterialTheme.typography.labelSmall, color = Palette.Muted)
+                    manager.diagnostics().forEach { Text(it, style = Mono) }
                 }
             }
         }
