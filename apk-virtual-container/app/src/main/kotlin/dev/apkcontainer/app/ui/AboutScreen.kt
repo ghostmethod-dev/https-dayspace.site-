@@ -48,6 +48,7 @@ fun AboutScreen(contentPadding: PaddingValues) {
             Para("• Frameworks that use only public APIs (e.g. Tencent Shadow) require the hosted app to be compiled against them, so they cannot run already-installed third-party apps.")
             Para("• Code in the host runs under the host's package name, UID and signature: signature checks, Play Integrity, Google sign-in/FCM and per-package server registrations fail.")
             Para("Each embedded app gets a per-app compatibility report listing the concrete blockers.")
+            Para("To actually run a separate copy, use the Profile tab: Android's official work profile runs an isolated copy of the app with its own data, outside this app's window.")
         }
         SectionCard("Signing key") {
             Para("Host APKs are signed with a key generated on this device. Its password is sealed with the Android Keystore.")

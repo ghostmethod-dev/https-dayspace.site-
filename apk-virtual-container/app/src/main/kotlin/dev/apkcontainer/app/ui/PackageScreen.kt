@@ -51,7 +51,7 @@ import dev.apkcontainer.format.Sha256
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PackageScreen(vm: PackageViewModel, contentPadding: PaddingValues, onBuild: () -> Unit) {
+fun PackageScreen(vm: PackageViewModel, contentPadding: PaddingValues, onBuild: () -> Unit, onRunIsolated: () -> Unit) {
     val app by vm.installed.collectAsStateWithLifecycle()
     val form by vm.form.collectAsStateWithLifecycle()
     val compat by vm.compat.collectAsStateWithLifecycle()
@@ -107,6 +107,14 @@ fun PackageScreen(vm: PackageViewModel, contentPadding: PaddingValues, onBuild: 
                         Text(formatBytes(f.size), style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
                     }
                 }
+            }
+        }
+
+        EnterAnimated(2) {
+            SectionCard("Run it") {
+                Text("Runs a separate, isolated copy of this app in an Android work profile managed by this app. The copy has its own data; the original app is not changed.",
+                    style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
+                Button(onRunIsolated, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) { Text("Run isolated copy") }
             }
         }
 

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.Work
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -25,6 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import dev.apkcontainer.app.ui.WorkProfileScreen
+import dev.apkcontainer.app.ui.WorkProfileViewModel
+import dev.apkcontainer.app.workprofile.WorkProfileManager
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -59,6 +64,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab("apps", "Apps", Icons.Outlined.Apps),
     Tab("builds", "Builds", Icons.Outlined.Inventory2),
+    Tab("profile", "Profile", Icons.Outlined.Work),
     Tab("logs", "Logs", Icons.Outlined.Terminal),
     Tab("about", "Limits", Icons.Outlined.Info),
 )
@@ -73,6 +79,10 @@ private fun Root(activity: MainActivity) {
     val isTab = tabs.any { it.route == route }
     val appsVm: AppsViewModel = viewModel(activity, factory = viewModelFactory { initializer { AppsViewModel(graph) } })
     val buildsVm: BuildsViewModel = viewModel(activity, factory = viewModelFactory { initializer { BuildsViewModel(graph) } })
+    val workManager = remember { WorkProfileManager(activity) }
+    val workVm: WorkProfileViewModel = viewModel(activity, factory = viewModelFactory {
+        initializer { WorkProfileViewModel(graph, workManager) { p -> runCatching { activity.packageManager.getApplicationLabel(activity.packageManager.getApplicationInfo(p, 0)).toString() }.getOrDefault(p) } }
+    })
     @Composable fun packageVm(pkg: String): PackageViewModel =
         viewModel(activity, key = "pkg:$pkg", factory = viewModelFactory { initializer { PackageViewModel(activity.application, graph, pkg) } })
 
@@ -80,6 +90,7 @@ private fun Root(activity: MainActivity) {
         route == "apps" -> "APK Virtual Container"
         route == "builds" -> "Generated APKs"
         route == "logs" -> "Activity log"
+        route == "profile" -> "Work profile"
         route == "about" -> "Runtime limits"
         route?.startsWith("package") == true -> "Configure host"
         route?.startsWith("build/") == true -> "Packaging"
@@ -120,10 +131,14 @@ private fun Root(activity: MainActivity) {
             composable("apps") { AppsScreen(appsVm, padding) { nav.navigate("package/$it") } }
             composable("builds") { BuildsScreen(buildsVm, padding) { nav.navigate("result/$it") } }
             composable("logs") { LogsScreen(padding) }
+            composable("profile") { WorkProfileScreen(workVm, workManager, padding) }
             composable("about") { AboutScreen(padding) }
             composable("package/{pkg}") { e ->
                 val pkg = e.arguments?.getString("pkg")!!
-                PackageScreen(packageVm(pkg), padding) { nav.navigate("build/$pkg") }
+                PackageScreen(packageVm(pkg), padding, onBuild = { nav.navigate("build/$pkg") }, onRunIsolated = {
+                    workVm.pendingRun.value = pkg
+                    nav.navigate("profile") { popUpTo(nav.graph.findStartDestination().id) { saveState = true }; launchSingleTop = true }
+                })
             }
             composable("build/{pkg}") { e ->
                 val pkg = e.arguments?.getString("pkg")!!

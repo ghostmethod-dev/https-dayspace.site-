@@ -98,6 +98,36 @@ At launch the host runs this pipeline and shows each step live:
   Sign-In, FCM, account and sync adapters, `sharedUserId`.
 - Apps protected by DRM or anti-tamper checks. Those checks are not bypassed.
 
+### Running an app: isolated work profile (`app/.../workprofile`)
+Because no public API can run another app's components *inside* this app's window, the app offers
+the official way to run a separate copy of an app: an **Android work profile** that this app
+manages as its profile owner. This is the same mechanism as Android Enterprise and as the
+open-source apps Shelter and Island.
+
+1. **Profile → Set up work profile.** This launches Android's own `ACTION_PROVISION_MANAGED_PROFILE`
+   flow, and the user confirms on system screens. The app requests **no device-wide policies**
+   (`device_admin.xml` is empty).
+2. **Apps → (an app) → Run isolated copy.** The work-profile copy of this app asks the user to
+   confirm, then calls `DevicePolicyManager.installExistingPackage()`. Android makes the
+   already-installed app available in the profile without copying an APK. The copy has its own
+   data directory and accounts, and the original is not touched.
+3. The copy starts in the profile and also appears in the launcher with a briefcase badge. From the
+   **Profile** tab you can **Open**, **Freeze/Unfreeze** (`setApplicationHidden`) or **Remove** it
+   (the system uninstall dialog, inside the profile only).
+
+How the two copies of this app talk to each other: the personal copy sends intents that only
+Android's cross-profile forwarder (package `android`) receives, through
+`addCrossProfileIntentFilter`. They reach `ProfileBridgeActivity`, which is disabled in the
+personal profile and enabled only in the work profile. Adding or removing an app always shows a
+confirmation dialog, so no other app can use the bridge silently.
+
+Limits:
+- Needs Android 9+ for cloning and a device that allows work profiles. Only one work profile can
+  exist; if another app such as a company MDM already owns one, setup is not allowed.
+- The copy opens as its own app, not inside this app's window.
+- Clones are tied to the installed original's APK: if the original is uninstalled, the copy's code
+  goes with it on most devices.
+
 ---
 
 ## 3. Security and transparency rules (enforced in code)
@@ -165,6 +195,8 @@ has no hardware virtualization):**
 
 **Not yet tested (needs a real device):**
 - The on-device UI flows: listing apps, extracting, building, exporting and installing.
+- Work-profile setup, cloning and launching. OEM provisioning screens differ, and some devices
+  (e.g. Xiaomi/MIUI) restrict work profiles.
 - The runtime stub on a device: staging, `getResourcesForApplication`, `DexClassLoader` and
   layout inflation. The code uses only documented APIs, but its behaviour across Android versions
   and OEM builds has not been observed.

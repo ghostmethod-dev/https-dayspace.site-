@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No device-wide policies are requested: the app only administers its own work profile. -->
+<device-admin>
+    <uses-policies />
+</device-admin>

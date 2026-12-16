@@ -8,6 +8,9 @@
         tools:ignore="QueryAllPackagesPermission" />
     <!-- Only used when the user taps "Install" on a generated host APK; the system installer asks for confirmation. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Used to ask the work-profile copy to uninstall a cloned app (the system asks the user). -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <uses-feature android:name="android.software.managed_users" android:required="false" />
 
     <application
         android:name=".ApkContainerApp"
@@ -23,6 +26,68 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Work profile: this app administers only the isolated profile it creates. -->
+        <receiver
+            android:name=".workprofile.WorkProfileAdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+                <action android:name="android.app.action.PROFILE_PROVISIONING_COMPLETE" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name=".workprofile.GetProvisioningModeActivity"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN"
+            android:theme="@style/Theme.ApkContainer.Invisible">
+            <intent-filter>
+                <action android:name="android.app.action.GET_PROVISIONING_MODE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".workprofile.PolicyComplianceActivity"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN"
+            android:theme="@style/Theme.ApkContainer.Invisible">
+            <intent-filter>
+                <action android:name="android.app.action.ADMIN_POLICY_COMPLIANCE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+        <activity-alias
+            android:name=".workprofile.ProvisioningSuccessfulActivity"
+            android:exported="true"
+            android:targetActivity=".workprofile.PolicyComplianceActivity">
+            <intent-filter>
+                <action android:name="android.app.action.PROVISIONING_SUCCESSFUL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
+        <!-- Disabled by default; enabled only inside the work profile by ProfileSetup. -->
+        <activity
+            android:name=".workprofile.ProfileBridgeActivity"
+            android:enabled="false"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.ApkContainer.Invisible">
+            <intent-filter>
+                <action android:name="dev.apkcontainer.profile.PING" />
+                <action android:name="dev.apkcontainer.profile.LIST" />
+                <action android:name="dev.apkcontainer.profile.CLONE" />
+                <action android:name="dev.apkcontainer.profile.LAUNCH" />
+                <action android:name="dev.apkcontainer.profile.FREEZE" />
+                <action android:name="dev.apkcontainer.profile.UNFREEZE" />
+                <action android:name="dev.apkcontainer.profile.REMOVE" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 
