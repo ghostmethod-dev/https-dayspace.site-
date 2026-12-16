@@ -30,6 +30,20 @@ data class ManifestFacts(
         private const val ATTR_ISOLATED_SPLITS = 0x0101054b
         private const val ATTR_APP_COMPONENT_FACTORY = 0x0101057a
 
+        /** Degraded facts from PackageManager only (no intent filters: launcher = first activity). */
+        fun fromPackageInfo(pi: android.content.pm.PackageInfo): ManifestFacts {
+            val ai = pi.applicationInfo
+            return ManifestFacts(
+                packageName = pi.packageName, applicationClass = ai?.className,
+                appComponentFactory = if (android.os.Build.VERSION.SDK_INT >= 28) ai?.appComponentFactory else null,
+                launcherActivity = pi.activities?.firstOrNull()?.name, sharedUserId = pi.sharedUserId,
+                hasCode = ai?.let { it.flags and android.content.pm.ApplicationInfo.FLAG_HAS_CODE != 0 } ?: true,
+                usesLibraries = ai?.sharedLibraryFiles?.toList().orEmpty(), usesNativeLibraries = emptyList(), usesFeatures = emptyList(),
+                processNames = emptySet(), metaDataNames = ai?.metaData?.keySet()?.toList().orEmpty(),
+                isolatedSplits = false, requiredSplitTypes = null,
+            )
+        }
+
         fun read(apk: File): ManifestFacts = ZipFile(apk).use { zip ->
             val entry = zip.getEntry("AndroidManifest.xml") ?: error("${apk.name} has no AndroidManifest.xml")
             parse(BinaryXml.parse(zip.getInputStream(entry).readBytes()))

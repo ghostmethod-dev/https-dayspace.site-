@@ -82,6 +82,8 @@ object ArchiveInspector {
                 } else if (!n.contains('/') && n.startsWith("classes") && n.endsWith(".dex")) dex++
             }
         }
-        return ArchiveInspection(apks, pi, ai, res, label, icon, ManifestFacts.read(apks.base), abis, dex)
+        // Some protected apps ship deliberately malformed binary XML that only the platform parser accepts.
+        val facts = runCatching { ManifestFacts.read(apks.base) }.getOrElse { ManifestFacts.fromPackageInfo(pi) }
+        return ArchiveInspection(apks, pi, ai, res, label, icon, facts, abis, dex)
     }
 }

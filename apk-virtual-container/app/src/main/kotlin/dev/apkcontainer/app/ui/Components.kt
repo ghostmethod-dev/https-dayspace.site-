@@ -41,7 +41,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.apkcontainer.app.graph
 
 @Composable
 fun SectionCard(title: String? = null, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -69,8 +68,8 @@ fun Pill(text: String, color: Color, modifier: Modifier = Modifier) {
 @Composable
 fun AppIcon(packageName: String, size: Dp = 48.dp) {
     val ctx = LocalContext.current
-    val icons = ctx.graph.icons
-    val bmp by produceState<ImageBitmap?>(icons.peek(packageName), packageName) { value = icons.load(packageName) }
+    val icons = (ctx.applicationContext as? dev.apkcontainer.app.ApkContainerApp)?.graph?.icons
+    val bmp by produceState<ImageBitmap?>(icons?.peek(packageName), packageName) { value = icons?.load(packageName) }
     Box(Modifier.size(size), contentAlignment = Alignment.Center) {
         val b = bmp
         if (b != null) Image(b, contentDescription = null, modifier = Modifier.size(size))

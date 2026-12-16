@@ -92,7 +92,7 @@ class RuntimeActivity : Activity() {
     private fun showSession(s: ContainerRuntime.Session) {
         progress.visibility = View.GONE
         val i = s.inspection
-        i.icon?.let { headerIcon.setImageDrawable(it.constantState?.newDrawable(resources)?.mutate() ?: it) }
+        i.icon?.let { headerIcon.setImageDrawable(it) }
 
         var delay = 0L
         fun add(v: View) { content.addView(v); v.fadeIn(delay); delay += 70 }

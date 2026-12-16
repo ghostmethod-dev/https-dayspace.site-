@@ -83,7 +83,14 @@ fun AppsScreen(vm: AppsViewModel, contentPadding: PaddingValues, onOpen: (String
     val apps by vm.visible.collectAsStateWithLifecycle()
     val f by vm.filter.collectAsStateWithLifecycle()
     val err by vm.error.collectAsStateWithLifecycle()
+    AppsContent(apps, f, err, contentPadding, { vm.update(it) }, onOpen)
+}
 
+@Composable
+fun AppsContent(
+    apps: List<InstalledApp>?, f: AppsFilter, err: String?, contentPadding: PaddingValues,
+    update: ((AppsFilter) -> AppsFilter) -> Unit, onOpen: (String) -> Unit,
+) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp, contentPadding.calculateTopPadding() + 8.dp, 16.dp, contentPadding.calculateBottomPadding() + 16.dp),
@@ -91,18 +98,18 @@ fun AppsScreen(vm: AppsViewModel, contentPadding: PaddingValues, onOpen: (String
     ) {
         item {
             OutlinedTextField(
-                value = f.query, onValueChange = { q -> vm.update { it.copy(query = q) } },
+                value = f.query, onValueChange = { q -> update { it.copy(query = q) } },
                 modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(18.dp),
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                trailingIcon = { if (f.query.isNotEmpty()) IconButton({ vm.update { it.copy(query = "") } }) { Icon(Icons.Outlined.Close, "Clear") } },
+                trailingIcon = { if (f.query.isNotEmpty()) IconButton({ update { it.copy(query = "") } }) { Icon(Icons.Outlined.Close, "Clear") } },
                 placeholder = { Text("Search by name or package") },
             )
         }
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item { FilterChip(f.showSystem, { vm.update { it.copy(showSystem = !it.showSystem) } }, label = { Text("System apps") }) }
-                item { FilterChip(f.splitsOnly, { vm.update { it.copy(splitsOnly = !it.splitsOnly) } }, label = { Text("Split APKs only") }) }
-                items(AppSort.entries) { s -> FilterChip(f.sort == s, { vm.update { it.copy(sort = s) } }, label = { Text(s.label) }) }
+                item { FilterChip(f.showSystem, { update { it.copy(showSystem = !it.showSystem) } }, label = { Text("System apps") }) }
+                item { FilterChip(f.splitsOnly, { update { it.copy(splitsOnly = !it.splitsOnly) } }, label = { Text("Split APKs only") }) }
+                items(AppSort.entries) { s -> FilterChip(f.sort == s, { update { it.copy(sort = s) } }, label = { Text(s.label) }) }
             }
         }
         err?.let { e -> item { SectionCard("Error") { Text(e, color = Palette.Bad) } } }

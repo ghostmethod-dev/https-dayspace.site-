@@ -89,7 +89,7 @@ class BuildsViewModel(private val graph: AppGraph) : ViewModel() {
     /** Copies the APK to a user-chosen document and verifies the written bytes. */
     fun export(context: Context, r: BuildRecord, uri: Uri) = op("Export") {
         val src = graph.builds.apkFile(r)
-        val (n, sha) = context.contentResolver.openOutputStream(uri, "wt")?.use { out -> src.inputStream().use { Sha256.copyAndHash(it, out) } }
+        val (n, sha) = (runCatching { context.contentResolver.openOutputStream(uri, "wt") }.getOrNull() ?: context.contentResolver.openOutputStream(uri, "w"))?.use { out -> src.inputStream().use { Sha256.copyAndHash(it, out) } }
             ?: throw IOException("Cannot open destination")
         val readBack = context.contentResolver.openInputStream(uri)?.use { Sha256.of(it) }
         if (sha != r.sha256 || (readBack != null && readBack != r.sha256)) throw IOException("Exported file hash does not match ($readBack)")

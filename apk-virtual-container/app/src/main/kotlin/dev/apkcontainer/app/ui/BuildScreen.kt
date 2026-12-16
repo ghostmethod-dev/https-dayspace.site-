@@ -46,6 +46,11 @@ import dev.apkcontainer.app.packaging.PackagingPipeline.Step
 @Composable
 fun BuildScreen(vm: PackageViewModel, contentPadding: PaddingValues, onOpenResult: (String) -> Unit, onBack: () -> Unit) {
     val state by vm.build.collectAsStateWithLifecycle()
+    BuildContent(state, contentPadding, onOpenResult, onCancel = { vm.cancelBuild() }, onBack = { vm.resetBuild(); onBack() })
+}
+
+@Composable
+fun BuildContent(state: BuildState, contentPadding: PaddingValues, onOpenResult: (String) -> Unit, onCancel: () -> Unit, onBack: () -> Unit) {
     val log = when (val s = state) { is BuildState.Running -> s.log; is BuildState.Done -> s.log; is BuildState.Failed -> s.log; else -> emptyList() }
     val fraction = when (val s = state) { is BuildState.Running -> s.fraction; is BuildState.Done -> 1f; else -> 0f }
     val animated by animateFloatAsState(fraction, tween(250), label = "progress")
@@ -97,10 +102,10 @@ fun BuildScreen(vm: PackageViewModel, contentPadding: PaddingValues, onOpenResul
                         Icon(Icons.Outlined.ErrorOutline, null, tint = Palette.Bad); Text("  ${s.message}", color = Palette.Bad)
                     }
                     Text("Temporary copies were deleted. The original app was not touched.", style = MaterialTheme.typography.bodySmall, color = Palette.Muted)
-                    OutlinedButton({ vm.resetBuild(); onBack() }, Modifier.fillMaxWidth()) { Text("Back to configuration") }
+                    OutlinedButton(onBack, Modifier.fillMaxWidth()) { Text("Back to configuration") }
                 }
             }
-            is BuildState.Running -> item { OutlinedButton({ vm.cancelBuild() }, Modifier.fillMaxWidth()) { Text("Cancel") } }
+            is BuildState.Running -> item { OutlinedButton(onCancel, Modifier.fillMaxWidth()) { Text("Cancel") } }
             BuildState.Idle -> {}
         }
         item { Text("LOG", style = MaterialTheme.typography.labelSmall, color = Palette.Muted) }
